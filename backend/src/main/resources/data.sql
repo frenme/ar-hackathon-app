@@ -14,3 +14,6 @@ insert into objects (title, description, lat, lon, year_lost)
 select 'Chudov Monastery', 'Old monastery inside the Kremlin, demolished in 1929.', 55.75105, 37.61783, 1929
 where not exists (select 1 from objects where title = 'Chudov Monastery');
 
+update objects set model_file = 'sukharev_tower.obj' where title = 'Sukharev Tower' and model_file is null;
+update objects set model_file = 'kazan_cathedral.obj' where title = 'Kazan Cathedral' and model_file is null;
+update objects set model_file = 'iberian_gate.obj' where title = 'Iberian Gate' and model_file is null;
