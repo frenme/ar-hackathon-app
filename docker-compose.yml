@@ -1,0 +1,16 @@
+version: "3.7"
+
+services:
+  db:
+    image: postgres:11.4-alpine
+    environment:
+      POSTGRES_DB: ar
+      POSTGRES_USER: ar
+      POSTGRES_PASSWORD: ar
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
