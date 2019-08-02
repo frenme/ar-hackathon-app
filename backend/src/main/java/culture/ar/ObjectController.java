@@ -3,7 +3,9 @@ package culture.ar;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
@@ -28,8 +30,17 @@ public class ObjectController {
     }
 
     @GetMapping
-    public List<CultureObject> all() {
-        return repo.findAll();
+    public List<CultureObject> all(@RequestParam(required = false) Double lat,
+                                   @RequestParam(required = false) Double lon,
+                                   @RequestParam(defaultValue = "5000") double radius) {
+        List<CultureObject> all = repo.findAll();
+        if (lat == null || lon == null) {
+            return all;
+        }
+        return all.stream()
+                .filter(o -> Geo.distance(lat, lon, o.lat, o.lon) <= radius)
+                .sorted(Comparator.comparingDouble(o -> Geo.distance(lat, lon, o.lat, o.lon)))
+                .collect(Collectors.toList());
     }
 
     @GetMapping("/{id}")
