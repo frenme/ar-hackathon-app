@@ -32,4 +32,8 @@ public class ObjectRepository {
     public Optional<CultureObject> findById(long id) {
         return jdbc.query("select " + COLUMNS + " from objects where id = ?", MAPPER, id).stream().findFirst();
     }
+
+    public void setModel(long id, String file) {
+        jdbc.update("update objects set model_file = ? where id = ?", file, id);
+    }
 }
