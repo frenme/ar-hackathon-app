@@ -41,6 +41,8 @@ final class ARViewController: UIViewController, ARSCNViewDelegate {
         ])
 
         sceneView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        sceneView.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(panned(_:))))
+        sceneView.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:))))
 
         loadModel()
     }
@@ -96,5 +98,19 @@ final class ARViewController: UIViewController, ARSCNViewDelegate {
         }
         node.position = SCNVector3(t.x, t.y, t.z)
         hintLabel.isHidden = true
+    }
+
+    @objc private func panned(_ gesture: UIPanGestureRecognizer) {
+        guard let node = modelNode else { return }
+        let dx = Float(gesture.translation(in: sceneView).x)
+        node.eulerAngles.y += dx * Float.pi / 360
+        gesture.setTranslation(.zero, in: sceneView)
+    }
+
+    @objc private func pinched(_ gesture: UIPinchGestureRecognizer) {
+        guard let node = modelNode else { return }
+        let k = Float(gesture.scale)
+        node.scale = SCNVector3(node.scale.x * k, node.scale.y * k, node.scale.z * k)
+        gesture.scale = 1
     }
 }
