@@ -1,9 +1,68 @@
 import UIKit
+import MapKit
+import CoreLocation
 
-final class MapViewController: UIViewController {
+final class ObjectAnnotation: NSObject, MKAnnotation {
+    let object: CultureObject
+    var coordinate: CLLocationCoordinate2D
+    var title: String?
+    var subtitle: String?
+
+    init(object: CultureObject) {
+        self.object = object
+        coordinate = CLLocationCoordinate2D(latitude: object.lat, longitude: object.lon)
+        title = object.title
+        subtitle = object.yearLost.map { "lost in \($0)" }
+        super.init()
+    }
+}
+
+final class MapViewController: UIViewController, MKMapViewDelegate, CLLocationManagerDelegate {
+    private let mapView = MKMapView()
+    private let locationManager = CLLocationManager()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = "Culture"
-        view.backgroundColor = .white
+        mapView.frame = view.bounds
+        mapView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        mapView.delegate = self
+        mapView.showsUserLocation = true
+        view.addSubview(mapView)
+        locationManager.delegate = self
+        locationManager.requestWhenInUseAuthorization()
+        navigationItem.rightBarButtonItem = UIBarButtonItem(barButtonSystemItem: .refresh, target: self, action: #selector(load))
+        load()
+    }
+
+    @objc private func load() {
+        ApiClient.shared.objects { [weak self] result in
+            guard let self = self else { return }
+            switch result {
+            case .success(let objects):
+                self.mapView.removeAnnotations(self.mapView.annotations.filter { $0 is ObjectAnnotation })
+                self.mapView.addAnnotations(objects.map { ObjectAnnotation(object: $0) })
+                self.mapView.showAnnotations(self.mapView.annotations.filter { $0 is ObjectAnnotation }, animated: true)
+            case .failure(let error):
+                self.showError(error)
+            }
+        }
+    }
+
+    private func showError(_ error: Error) {
+        let alert = UIAlertController(title: "Error", message: error.localizedDescription, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
+
+    func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+        guard annotation is ObjectAnnotation else { return nil }
+        let id = "object"
+        let view = (mapView.dequeueReusableAnnotationView(withIdentifier: id) as? MKMarkerAnnotationView)
+            ?? MKMarkerAnnotationView(annotation: annotation, reuseIdentifier: id)
+        view.annotation = annotation
+        view.canShowCallout = true
+        view.markerTintColor = .red
+        return view
     }
 }
