@@ -1,6 +1,21 @@
 version: "3.7"
 
 services:
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/ar
+      DB_USER: ar
+      DB_PASSWORD: ar
+      MODELS_DIR: /data/models
+    ports:
+      - "8080:8080"
+    volumes:
+      - models:/data/models
+    depends_on:
+      - db
+    restart: on-failure
+
   db:
     image: postgres:11.4-alpine
     environment:
@@ -14,3 +29,4 @@ services:
 
 volumes:
   pgdata:
+  models:
