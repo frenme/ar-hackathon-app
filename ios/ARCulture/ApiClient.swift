@@ -52,7 +52,7 @@ final class ApiClient {
             if let error = error {
                 result = .failure(error)
             } else if let location = location {
-                let target = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("model-\(object.id)")
+                let target = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("model-\(object.id).obj")
                 try? FileManager.default.removeItem(at: target)
                 do {
                     try FileManager.default.moveItem(at: location, to: target)
