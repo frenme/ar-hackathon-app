@@ -6,7 +6,7 @@ final class ARViewController: UIViewController, ARSCNViewDelegate {
     private let object: CultureObject
     private let sceneView = ARSCNView()
     private let hintLabel = UILabel()
-    private var placeholder: SCNNode?
+    private var modelNode: SCNNode?
 
     init(object: CultureObject) {
         self.object = object
@@ -41,6 +41,8 @@ final class ARViewController: UIViewController, ARSCNViewDelegate {
         ])
 
         sceneView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+
+        loadModel()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -55,18 +57,44 @@ final class ARViewController: UIViewController, ARSCNViewDelegate {
         sceneView.session.pause()
     }
 
+    private func loadModel() {
+        hintLabel.text = "Loading the model..."
+        ApiClient.shared.downloadModel(of: object) { [weak self] result in
+            guard let self = self else { return }
+            switch result {
+            case .success(let url):
+                do {
+                    let scene = try SCNScene(url: url, options: nil)
+                    self.modelNode = ARViewController.makeNode(from: scene)
+                    self.hintLabel.text = "Point the camera at the floor and tap to place the object"
+                } catch {
+                    self.hintLabel.text = "Cannot read the model"
+                }
+            case .failure:
+                self.hintLabel.text = "Cannot download the model"
+            }
+        }
+    }
+
+    private static func makeNode(from scene: SCNScene) -> SCNNode {
+        let node = SCNNode()
+        scene.rootNode.childNodes.forEach { node.addChildNode($0) }
+        let (minV, maxV) = node.boundingBox
+        node.pivot = SCNMatrix4MakeTranslation((minV.x + maxV.x) / 2, minV.y, (minV.z + maxV.z) / 2)
+        let scale = 0.6 / (maxV.y - minV.y)
+        node.scale = SCNVector3(scale, scale, scale)
+        return node
+    }
+
     @objc private func tapped(_ gesture: UITapGestureRecognizer) {
+        guard let node = modelNode else { return }
         let point = gesture.location(in: sceneView)
         guard let hit = sceneView.hitTest(point, types: .existingPlaneUsingExtent).first else { return }
         let t = hit.worldTransform.columns.3
-        if placeholder == nil {
-            let box = SCNBox(width: 0.2, height: 0.2, length: 0.2, chamferRadius: 0)
-            box.firstMaterial?.diffuse.contents = UIColor.orange
-            let node = SCNNode(geometry: box)
+        if node.parent == nil {
             sceneView.scene.rootNode.addChildNode(node)
-            placeholder = node
         }
-        placeholder?.position = SCNVector3(t.x, t.y + 0.1, t.z)
+        node.position = SCNVector3(t.x, t.y, t.z)
         hintLabel.isHidden = true
     }
 }
