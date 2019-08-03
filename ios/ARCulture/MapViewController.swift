@@ -68,12 +68,20 @@ final class MapViewController: UIViewController, MKMapViewDelegate, CLLocationMa
         routeButton.setTitle("Route", for: .normal)
         routeButton.sizeToFit()
         view.rightCalloutAccessoryView = routeButton
+        let arButton = UIButton(type: .system)
+        arButton.setTitle("AR", for: .normal)
+        arButton.sizeToFit()
+        view.leftCalloutAccessoryView = arButton
         return view
     }
 
     func mapView(_ mapView: MKMapView, annotationView view: MKAnnotationView, calloutAccessoryControlTapped control: UIControl) {
         guard let annotation = view.annotation as? ObjectAnnotation else { return }
-        showRoute(to: annotation)
+        if control === view.leftCalloutAccessoryView {
+            navigationController?.pushViewController(ARViewController(object: annotation.object), animated: true)
+        } else {
+            showRoute(to: annotation)
+        }
     }
 
     private func showRoute(to annotation: ObjectAnnotation) {
