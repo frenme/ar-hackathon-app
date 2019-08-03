@@ -42,6 +42,10 @@ final class ApiClient {
         request("/api/objects", completion: completion)
     }
 
+    func like(_ id: Int, completion: @escaping (Result<CultureObject, Error>) -> Void) {
+        request("/api/objects/\(id)/like", method: "POST", completion: completion)
+    }
+
     func downloadModel(of object: CultureObject, completion: @escaping (Result<URL, Error>) -> Void) {
         guard let path = object.modelUrl, let url = URL(string: Config.baseURL + path) else {
             completion(.failure(ApiError.noModel))

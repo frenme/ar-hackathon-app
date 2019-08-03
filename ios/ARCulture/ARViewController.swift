@@ -6,6 +6,7 @@ final class ARViewController: UIViewController, ARSCNViewDelegate {
     private let object: CultureObject
     private let sceneView = ARSCNView()
     private let hintLabel = UILabel()
+    private let likeButton = UIButton(type: .system)
     private var modelNode: SCNNode?
 
     init(object: CultureObject) {
@@ -43,6 +44,19 @@ final class ARViewController: UIViewController, ARSCNViewDelegate {
         sceneView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
         sceneView.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(panned(_:))))
         sceneView.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:))))
+
+        likeButton.translatesAutoresizingMaskIntoConstraints = false
+        likeButton.setTitle("\u{2665} \(object.likes ?? 0)", for: .normal)
+        likeButton.setTitleColor(.white, for: .normal)
+        likeButton.titleLabel?.font = UIFont.systemFont(ofSize: 24)
+        likeButton.contentEdgeInsets = UIEdgeInsets(top: 8, left: 16, bottom: 8, right: 16)
+        likeButton.backgroundColor = UIColor.black.withAlphaComponent(0.5)
+        likeButton.addTarget(self, action: #selector(liked), for: .touchUpInside)
+        view.addSubview(likeButton)
+        NSLayoutConstraint.activate([
+            likeButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+            likeButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16)
+        ])
 
         loadModel()
     }
@@ -112,5 +126,13 @@ final class ARViewController: UIViewController, ARSCNViewDelegate {
         let k = Float(gesture.scale)
         node.scale = SCNVector3(node.scale.x * k, node.scale.y * k, node.scale.z * k)
         gesture.scale = 1
+    }
+
+    @objc private func liked() {
+        ApiClient.shared.like(object.id) { [weak self] result in
+            if case .success(let updated) = result {
+                self?.likeButton.setTitle("\u{2665} \(updated.likes ?? 0)", for: .normal)
+            }
+        }
     }
 }
