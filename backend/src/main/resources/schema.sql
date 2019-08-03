@@ -7,3 +7,5 @@ create table if not exists objects (
     year_lost int,
     model_file varchar(200)
 );
+
+alter table objects add column if not exists likes int not null default 0;

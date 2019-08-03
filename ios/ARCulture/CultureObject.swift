@@ -8,4 +8,5 @@ struct CultureObject: Codable {
     let lon: Double
     let yearLost: Int?
     let modelUrl: String?
+    let likes: Int?
 }

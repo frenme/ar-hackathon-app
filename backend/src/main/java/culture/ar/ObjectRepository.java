@@ -8,7 +8,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class ObjectRepository {
-    private static final String COLUMNS = "id, title, description, lat, lon, year_lost, model_file";
+    private static final String COLUMNS = "id, title, description, lat, lon, year_lost, model_file, likes";
 
     private static final RowMapper<CultureObject> MAPPER = (rs, i) -> new CultureObject(
             rs.getLong("id"),
@@ -17,7 +17,8 @@ public class ObjectRepository {
             rs.getDouble("lat"),
             rs.getDouble("lon"),
             (Integer) rs.getObject("year_lost"),
-            rs.getString("model_file"));
+            rs.getString("model_file"),
+            rs.getInt("likes"));
 
     private final JdbcTemplate jdbc;
 
@@ -35,5 +36,13 @@ public class ObjectRepository {
 
     public void setModel(long id, String file) {
         jdbc.update("update objects set model_file = ? where id = ?", file, id);
+    }
+
+    public void addLike(long id) {
+        jdbc.update("update objects set likes = likes + 1 where id = ?", id);
+    }
+
+    public List<CultureObject> feed(int page, int size) {
+        return jdbc.query("select " + COLUMNS + " from objects where model_file is not null order by likes desc, id limit ? offset ?", MAPPER, size, page * size);
     }
 }

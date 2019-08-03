@@ -69,4 +69,11 @@ public class ObjectController {
         repo.setModel(id, name);
         return repo.findById(id).orElseThrow(NotFoundException::new);
     }
+
+    @PostMapping("/{id}/like")
+    public CultureObject like(@PathVariable long id) {
+        repo.findById(id).orElseThrow(NotFoundException::new);
+        repo.addLike(id);
+        return repo.findById(id).orElseThrow(NotFoundException::new);
+    }
 }
