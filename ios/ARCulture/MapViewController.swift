@@ -20,6 +20,7 @@ final class ObjectAnnotation: NSObject, MKAnnotation {
 final class MapViewController: UIViewController, MKMapViewDelegate, CLLocationManagerDelegate {
     private let mapView = MKMapView()
     private let locationManager = CLLocationManager()
+    private var routeOverlay: MKPolyline?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -63,6 +64,44 @@ final class MapViewController: UIViewController, MKMapViewDelegate, CLLocationMa
         view.annotation = annotation
         view.canShowCallout = true
         view.markerTintColor = .red
+        let routeButton = UIButton(type: .system)
+        routeButton.setTitle("Route", for: .normal)
+        routeButton.sizeToFit()
+        view.rightCalloutAccessoryView = routeButton
         return view
+    }
+
+    func mapView(_ mapView: MKMapView, annotationView view: MKAnnotationView, calloutAccessoryControlTapped control: UIControl) {
+        guard let annotation = view.annotation as? ObjectAnnotation else { return }
+        showRoute(to: annotation)
+    }
+
+    private func showRoute(to annotation: ObjectAnnotation) {
+        let request = MKDirections.Request()
+        request.source = MKMapItem.forCurrentLocation()
+        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: annotation.coordinate))
+        request.transportType = .walking
+        MKDirections(request: request).calculate { [weak self] response, error in
+            guard let self = self else { return }
+            guard let route = response?.routes.first else {
+                self.showError(error ?? ApiError.noData)
+                return
+            }
+            if let old = self.routeOverlay {
+                self.mapView.removeOverlay(old)
+            }
+            self.routeOverlay = route.polyline
+            self.mapView.addOverlay(route.polyline)
+            self.mapView.setVisibleMapRect(route.polyline.boundingMapRect,
+                                           edgePadding: UIEdgeInsets(top: 80, left: 40, bottom: 80, right: 40),
+                                           animated: true)
+        }
+    }
+
+    func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+        let renderer = MKPolylineRenderer(overlay: overlay)
+        renderer.strokeColor = .blue
+        renderer.lineWidth = 5
+        return renderer
     }
 }
