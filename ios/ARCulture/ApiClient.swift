@@ -41,4 +41,31 @@ final class ApiClient {
     func objects(completion: @escaping (Result<[CultureObject], Error>) -> Void) {
         request("/api/objects", completion: completion)
     }
+
+    func downloadModel(of object: CultureObject, completion: @escaping (Result<URL, Error>) -> Void) {
+        guard let path = object.modelUrl, let url = URL(string: Config.baseURL + path) else {
+            completion(.failure(ApiError.noModel))
+            return
+        }
+        session.downloadTask(with: url) { location, _, error in
+            let result: Result<URL, Error>
+            if let error = error {
+                result = .failure(error)
+            } else if let location = location {
+                let target = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("model-\(object.id)")
+                try? FileManager.default.removeItem(at: target)
+                do {
+                    try FileManager.default.moveItem(at: location, to: target)
+                    result = .success(target)
+                } catch {
+                    result = .failure(error)
+                }
+            } else {
+                result = .failure(ApiError.noData)
+            }
+            DispatchQueue.main.async {
+                completion(result)
+            }
+        }.resume()
+    }
 }
